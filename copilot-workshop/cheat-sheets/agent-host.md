@@ -29,7 +29,7 @@
 - [ ] Node.js 22+ installed
 - [ ] Clone and install: `git clone https://github.com/robpitcher/GitHubCopilot_Customized.git` → `npm ci` (or `npm install`) → `npm run build`
 - [ ] `npm run dev` → API on `http://localhost:3000` (Swagger at `/api-docs`), frontend on `http://localhost:5137` (Products page shows items)
-- [ ] VS Code 1.140+, Copilot + Copilot Chat signed in. A new session shows **Copilot** in the Session Target, with **Interactive / Plan / Autopilot**, plus the Folder/worktree and permission controls
+- [ ] Latest VS Code, Copilot + Copilot Chat signed in. A new session shows **Copilot** in the Session Target, with **Interactive / Plan / Autopilot**, plus the Folder/worktree and permission controls
 - [ ] Editor font size 16–18 for projection
 - [ ] MCP: in a **Copilot** session, run **MCP: List Servers** and confirm `github` + `playwright` show up. Your repo only has `.vscode/mcp.json`, which VS Code forwards to Agent Host with limitations (see §7). Run one Playwright prompt and one GitHub prompt so the GitHub OAuth sign-in is already done
 - [ ] Repo settings: Actions enabled, Copilot cloud agent enabled (branch protection on `main` is recommended)
@@ -40,7 +40,7 @@
 ### 30 minutes before
 
 - [ ] `git status` is clean on `main`; `npm run dev` is running
-- [ ] Browser tabs: repo, Issues, PR #17, `localhost:5137`, `localhost:3000/api-docs`, `github.com/copilot/agents`
+- [ ] Browser tabs: repo, Issues, PR #17, `localhost:5137`, `localhost:3000/api-docs`, `github.com/copilot`
 - [ ] VS Code: close all editors, open a fresh session (Copilot · Folder · Interactive · Manual)
 
 ### Where your repo differs from the guide
@@ -87,7 +87,7 @@
 
 - **Agent Host** is a dedicated process that owns your sessions; the VS Code window just displays them. The **Copilot** target is the GitHub Copilot harness, the same runtime the Copilot CLI uses.
 - Pick the **Session Target** before the first prompt. Model, mode, and permissions are separate controls: changing the model doesn't change the harness.
-- Three modes. **Interactive** is for questions, coding, and steering. **Plan** researches and gives you a plan to review. **Autopilot** auto-approves tools and keeps going until it decides it's done, so use it only for trusted, bounded work.
+- Three modes. **Interactive** is for questions, coding, and steering. **Plan** researches and gives you a plan to review. **Autopilot** keeps going across turns until it decides it's done, so use it only for trusted, bounded work. It's a mode, not a permission level: what still needs your approval depends on the permission setting.
 - **Folder** isolation edits your checkout directly. **New worktree** works from committed state in a separate checkout and uses Allow all. A worktree isolates code, but it is not a security boundary.
 
 | Need | Pick |
@@ -116,7 +116,7 @@ Explain the API architecture and cite the route, model, and Swagger configuratio
 
 ✅ **Look for:** a plan you can review. Say that approving a plan does **not** approve the tool calls that come later. **Don't implement.**
 
-**C. Autopilot (show, don't run).** Open the mode picker, point at Autopilot, explain that it skips approvals, then switch back to Interactive.
+**C. Autopilot (show, don't run).** Open the mode picker, point at Autopilot, explain that it keeps working without waiting for your next prompt (the permission level still decides what needs approval), then switch back to Interactive.
 
 **D. Interactive does the work.**
 
@@ -124,7 +124,7 @@ Explain the API architecture and cite the route, model, and Swagger configuratio
 Open the Swagger documentation page for the API
 ```
 
-✅ **Look for:** approval prompts on each tool call. "Manual permissions mean you approve every action." If the app isn't running, first send `Build and run the project`.
+✅ **Look for:** approval prompts on tool calls. "Manual means you review anything not already approved. Some read-only or sandboxed actions may run without a prompt." If the app isn't running, first send `Build and run the project`.
 
 **E. Vague vs. verifiable (1 min).** A strong request states: **Outcome** · **Scope** · **Constraints** · **Evidence** · **Verification**. Attach `api/src/routes/product.ts` with **Add Context**, then:
 
@@ -139,7 +139,7 @@ Explain the endpoints in this file and every model it uses. Cite the files and s
 
 - **Copilot target or its modes are missing:** start a new session and pick Copilot *before* the first prompt. Update VS Code and the Copilot extensions. Availability also depends on org policy.
 - **Agent starts a second dev server and hits a port conflict:** keep the server that's already running; check ports 3000 and 5137.
-- **Need something only Local has:** Local (Ask / Agent / Plan) is still in the picker as a transitional fallback.
+- **Need something only Local has:** Local (Ask / Agent / Plan) is still in the picker, but it's deprecated and scheduled for removal by February 2027.
 
 </details>
 
@@ -391,14 +391,9 @@ Where to find more: [github/awesome-copilot](https://github.com/github/awesome-c
 <summary>➕ E. Optional (3 min): migrate a prompt file to a skill</summary>
 
 1. With the Copilot target selected, open `.github/prompts/Unit-Test-Coverage.prompt.md`. Point out the workflow, references, and success criteria worth keeping.
-2. Command Palette → **Chat: Open Customizations** → **Overview** → **Migrate Prompt Files** → **Convert to Skills** → select `Unit-Test-Coverage.prompt.md` (keep the original).
+2. Command Palette → **Chat: Open Customizations** → **Migrations** → expand **Convert Prompt to Skills** → select `Unit-Test-Coverage.prompt.md` → **Migrate**.
 3. Open `.github/skills/unit-test-coverage/SKILL.md`. Check that the folder matches `name`, the description says what and when, and the Local-only `mode` / `model` / `tools` lines are gone.
-4. To keep it manual-only, add these to the frontmatter:
-
-```yaml
-user-invocable: true
-disable-model-invocation: true
-```
+4. Point out `disable-model-invocation: true` in the frontmatter. Migration adds it so the skill stays manual-only, like the prompt file was.
 
 5. New session → `/unit-test-coverage` → check References. Stop before it generates a lot of tests.
 
@@ -482,7 +477,7 @@ If References doesn't show the skill, stop and run:
 
 **Do**
 
-**A. The builder, OctoCATEngineer (optional, 3 min).** Open `.github/agents/OctoCATEngineer.agent.md` (created tonight). Point out the tools (search, edit, terminal, problems) and that there's no `model`, so it uses your selected Copilot model. Select it in the Agent dropdown:
+**A. The builder, OctoCATEngineer (optional, 3 min).** Open `.github/agents/OctoCATEngineer.agent.md` (created tonight). Point out the tools (read, search, edit, execute) and that there's no `model`, so it uses your selected Copilot model. Select it in the Agent dropdown:
 
 ```prompt
 Add a GET /api/products/search endpoint that accepts a `name` query parameter and returns matching products. Follow the existing route pattern and include Swagger documentation and focused tests.
@@ -494,7 +489,7 @@ Show it reading `product.ts` for the pattern before it edits. Stop it after a mi
 
 ```markdown file=.github/agents/CodeReviewer.agent.md
 ---
-tools: ['codebase', 'search', 'usages', 'problems']
+tools: ['read', 'search']
 description: Review code for security, performance, and best practices
 ---
 
@@ -515,7 +510,7 @@ Always provide:
 Be direct and opinionated. Don't say "consider" — say "change this to..."
 ```
 
-It appears in the Agent dropdown right away. Point out: read-only tools (no `editFiles`, no `runCommands`), no hard-coded model, and a reviewer persona. Select **CodeReviewer**:
+It appears in the Agent dropdown right away. Point out: read-only tools (no `edit`, no `execute`), no hard-coded model, and a reviewer persona. Select **CodeReviewer**:
 
 ```prompt
 Review the product route handler for security and performance issues
@@ -559,7 +554,7 @@ Frontend paths are corrected to match your repo.
 
 ```markdown file=.github/agents/OctoCATEngineer.agent.md
 ---
-tools: ['search', 'editFiles', 'runCommands', 'problems']
+tools: ['read', 'search', 'edit', 'execute']
 description: Full-stack engineer for the OctoCAT Supply app
 ---
 
@@ -638,8 +633,8 @@ Create `CodeReviewer.agent.md`, select it, and run the review prompt above.
 <details>
 <summary>➕ A2. Optional (2 min): migrate to the portable <code>.mcp.json</code></summary>
 
-1. Command Palette → **Chat: Open Customizations** → **Overview** → **Migrate MCP Servers**.
-2. Review the Migratable and Not migratable groups, then migrate to the workspace-root `.mcp.json`. Keep `.vscode/mcp.json` until you've verified the result.
+1. Command Palette → **Chat: Open Customizations** → **Migrations** → expand **MCP Servers**.
+2. Select the servers, then **Migrate** to the workspace-root `.mcp.json`. Migration removes the moved entries from `.vscode/mcp.json`; `git restore` brings them back (see Reset).
 3. Check that the file has a top-level `mcpServers` key and no secrets.
 4. Rename `.vscode/mcp.json` to `.vscode/mcp.json.pre-agent-host`, start a new Copilot session, and run **MCP: List Servers**. Both servers should still be there, now loaded from `.mcp.json`.
 
@@ -650,12 +645,14 @@ If the migration flow isn't available, paste this:
   "mcpServers": {
     "github": {
       "type": "http",
-      "url": "https://api.githubcopilot.com/mcp/"
+      "url": "https://api.githubcopilot.com/mcp/",
+      "tools": ["*"]
     },
     "playwright": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@0.0.83", "--isolated"]
+      "args": ["-y", "@playwright/mcp@0.0.83", "--isolated"],
+      "tools": ["*"]
     }
   }
 }
@@ -734,11 +731,10 @@ Navigate to the Products page and click on the first product. Describe the produ
 - Cloud agents run on GitHub, not in your editor. They're asynchronous: assign the work and go do something else.
 - The loop: **Issue → Copilot cloud agent** (branch, code, tests) **→ PR → Copilot code review + human review → merge.**
 - It follows the repo's supported instructions and skills, but only what's pushed to GitHub. The files we made today exist only on this laptop unless we commit and push them.
-- Per the guide: the cloud agent is generally available, and the "assign an issue to Copilot" flow is marked public preview in GitHub Docs.
 
 **Do**
 
-**A. Assign the issue (5 min).** In the browser, open the issue from §7D → **Assignees** → **Copilot**. Show the session starting in the agents panel or at `github.com/copilot/agents`. Explain the steps: it creates a branch, reads the code and the instructions/skills, implements the change, runs tests, and opens a PR. This takes 5–30 minutes. ⚠️ It uses AI credits and Actions minutes.
+**A. Assign the issue (5 min).** In the browser, open the issue from §7D → **Assignees** → **Copilot**. Show the session starting in the repo's **Agents** tab or at `github.com/copilot`. Explain the steps: it creates a branch, reads the code and the instructions/skills, implements the change, runs tests, and opens a PR. This takes 5–30 minutes. ⚠️ It uses AI credits and Actions minutes.
 
 Remind them of §6C: "A custom agent can research and write the brief. A human approves, then the cloud agent implements."
 
@@ -789,8 +785,8 @@ Remind them of §6C: "A custom agent can research and write the brief. A human a
 
 **Likely questions**
 
-- *What happened to prompt files?* They're deprecated in Agent Host. Use Chat: Open Customizations → Migrate Prompt Files → Convert to Skills.
-- *Is Local going away?* The guide says it's scheduled for removal in a future VS Code release. Don't build new team workflows on it.
+- *What happened to prompt files?* They're deprecated in Agent Host. Use Chat: Open Customizations → Migrations → Convert Prompt to Skills.
+- *Is Local going away?* Yes. It's deprecated and scheduled for removal by February 2027. Don't build new team workflows on it.
 - *Do skills and instructions conflict?* Both can load at once. Instructions apply whenever they match; skills come in when relevant or when invoked.
 - *Does the cloud agent respect branch protection?* Yes. It opens a PR, and your rules and reviews still apply.
 - *Can we restrict MCP servers?* Org and enterprise Copilot policies control MCP access. Point them to the docs.
